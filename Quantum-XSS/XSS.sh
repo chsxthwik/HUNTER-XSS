@@ -3,7 +3,7 @@
 set -e
 
 bold="\e[1m"
-version="1.2.0"
+version="1.2.1"
 red="\e[1;31m"
 green="\e[32m"
 blue="\e[34m"
@@ -16,7 +16,7 @@ $end "
 
 printf "$bold$blue ** Host is Quantum :) ** \n\n$end"
 
-contruct_mode(){
+construct_mode(){
     if [ -d "results" ]
     then
         cd results;
@@ -48,16 +48,27 @@ contruct_mode(){
     cat "$domain".txt | gf xss | sed 's/=.*/=/' | sed 's/URL: //' | tee "$domain"_temp_xss.txt >/dev/null 2>&1;
 
     sort "$domain"_temp_xss.txt | uniq | tee "$domain"_xss.txt >/dev/null 2>&1;
-    printf "\nXSS Vulnerable URL's added to $blue${domain}_xss.txt$end\n\n"
+    printf "\nURLs to test added to $blue${domain}_xss.txt$end\n\n"
 }
 
 usage(){
     printf "XSS Usage:\n\n"
-    printf "./XSS -d <target.com>\n"
-    printf "./XSS -d <target.com> -b <blindxss.xss.ht>\n"
-    printf "./XSS -d <target.com> -o xss_results.txt \n"
-    printf "./XSS -d <target.com> -b <blindxss.xss.ht> -o xss_results.txt\n\n"
-    exit 1;
+    printf "./XSS.sh -d <target.com>\n"
+    printf "./XSS.sh -d <target.com> -b <blindxss.xss.ht>\n"
+    printf "./XSS.sh -d <target.com> -o xss_results.txt \n"
+    printf "./XSS.sh -d <target.com> -b <blindxss.xss.ht> -o xss_results.txt\n\n"
+    exit "${1:-1}";
+}
+
+check_tools(){
+    local missing=""
+    for tool in waybackurls gau gf dalfox; do
+        command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+    done
+    if [ -n "$missing" ]; then
+        printf "${red}Not installed:$missing$end\nThe README lists where to get each one.\n";
+        exit 1;
+    fi
 }
 
 missing_arg(){
@@ -79,7 +90,7 @@ while [ -n "$1" ]; do
             shift
             ;;
                 -h|--help)
-                        usage
+                        usage 0
             ;;
                 -v|--version)
                         echo "Version of Quantum-XSS: $version"
@@ -91,7 +102,9 @@ while [ -n "$1" ]; do
         shift
 done
 
-[[ $domain ]] && contruct_mode "$domain" || missing_arg "-d";
+[[ $domain ]] || missing_arg "-d";
+check_tools
+construct_mode "$domain"
 
 if [ -z "$out" ]
 then
